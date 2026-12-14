@@ -1,19 +1,13 @@
-# Third-party notices
+# Third-Party Notices
 
-Flowz packaged Windows builds include FFmpeg for local microphone capture.
+Flowz is built with open-source software, including:
 
-## FFmpeg
+- [Tauri](https://tauri.app) (MIT / Apache-2.0)
+- [cpal](https://github.com/RustAudio/cpal) for native microphone capture (Apache-2.0)
+- [reqwest](https://github.com/seanmonstar/reqwest) and [rustls](https://github.com/rustls/rustls) for HTTPS (MIT / Apache-2.0 / ISC)
+- [windows-rs](https://github.com/microsoft/windows-rs) for Win32 APIs (MIT / Apache-2.0)
+- [keyring-rs](https://github.com/hwchen/keyring-rs) for Windows Credential Manager storage (MIT / Apache-2.0)
+- [React](https://react.dev) (MIT) and [Lucide](https://lucide.dev) icons (ISC)
 
-- Project: FFmpeg
-- Website: https://ffmpeg.org/
-- Windows build used for release packaging: Gyan FFmpeg Essentials
-- Build website: https://www.gyan.dev/ffmpeg/builds/
-- License: GPLv3-or-later for the bundled build configuration
-
-FFmpeg is a separate executable used by Flowz to capture audio through
-Windows DirectShow. Flowz does not modify FFmpeg.
-
-Source code and license information for FFmpeg are available from:
-
-https://ffmpeg.org/download.html
-
+Flowz v2 no longer bundles FFmpeg. Full dependency license texts can be listed with
+`cargo about` (Rust) and `pnpm licenses list` (JavaScript).
