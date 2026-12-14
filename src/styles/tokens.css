@@ -1,0 +1,124 @@
+/* Flowz design tokens. Brand: ribbon mark, ice → cyan → blue gradient. */
+
+:root {
+  --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  --brand-ice: #b9ecff;
+  --brand-cyan: #5ccbff;
+  --brand-blue: #1e9bef;
+  --brand-deep: #0871c7;
+  --brand-gradient: linear-gradient(120deg, var(--brand-ice) 0%, var(--brand-cyan) 45%, var(--brand-blue) 100%);
+
+  /* 4px spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 24px;
+  --fs-3xl: 30px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+  --dur-slow: 320ms;
+
+  --titlebar-h: 40px;
+  --sidebar-w: 232px;
+}
+
+/* Dark (default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0f17;
+  --bg-sidebar: #090c13;
+  --surface: #111722;
+  --surface-2: #151c29;
+  --surface-hover: #182030;
+  --surface-sunken: #0d121b;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --border-focus: rgba(92, 203, 255, 0.55);
+  --text: #e8eef6;
+  --text-2: #b6c2d3;
+  --muted: #8b99ae;
+  --faint: #5d6a7e;
+  --accent: #3aaef5;
+  --accent-strong: #1e9bef;
+  --accent-text: #8bd8ff;
+  --accent-soft: rgba(30, 155, 239, 0.14);
+  --accent-soft-2: rgba(30, 155, 239, 0.22);
+  --on-accent: #ffffff;
+  --ok: #2bd4a0;
+  --ok-soft: rgba(43, 212, 160, 0.13);
+  --warn: #f5b23a;
+  --warn-soft: rgba(245, 178, 58, 0.13);
+  --bad: #ff6473;
+  --bad-soft: rgba(255, 100, 115, 0.13);
+  --rec: #ff5a6a;
+  --keycap-bg: linear-gradient(180deg, #1c2433 0%, #161d2a 100%);
+  --keycap-border: rgba(255, 255, 255, 0.1);
+  --keycap-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 1.5px 0 #06090e;
+  --shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --scrollbar: rgba(255, 255, 255, 0.1);
+  --chart-bar: #23415e;
+  --chart-bar-hi: var(--brand-cyan);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f8fb;
+  --bg-sidebar: #eef2f7;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-hover: #f1f5f9;
+  --surface-sunken: #f1f4f8;
+  --border: #e3e8ef;
+  --border-strong: #d2d9e3;
+  --border-focus: rgba(11, 127, 214, 0.55);
+  --text: #0d1726;
+  --text-2: #334155;
+  --muted: #5c6b80;
+  --faint: #8d9aae;
+  --accent: #0b7fd6;
+  --accent-strong: #0871c7;
+  --accent-text: #0767b3;
+  --accent-soft: rgba(11, 127, 214, 0.09);
+  --accent-soft-2: rgba(11, 127, 214, 0.16);
+  --on-accent: #ffffff;
+  --ok: #0e9f72;
+  --ok-soft: rgba(14, 159, 114, 0.1);
+  --warn: #b7791f;
+  --warn-soft: rgba(183, 121, 31, 0.1);
+  --bad: #d63b4d;
+  --bad-soft: rgba(214, 59, 77, 0.09);
+  --rec: #e5384b;
+  --keycap-bg: linear-gradient(180deg, #ffffff 0%, #f3f6fa 100%);
+  --keycap-border: #d5dce6;
+  --keycap-shadow: 0 1.5px 0 #cbd3de;
+  --shadow-pop: 0 12px 32px -10px rgba(15, 30, 55, 0.22), 0 0 0 1px rgba(15, 30, 55, 0.06);
+  --scrollbar: rgba(15, 30, 55, 0.16);
+  --chart-bar: #cfe3f5;
+  --chart-bar-hi: var(--brand-blue);
+}

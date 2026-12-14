@@ -1,56 +1,25 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
+# Dependencies
+node_modules/
+.pnpm-store/
 
-# Virtual environments
-.venv/
-venv/
-env/
-ENV/
+# Build output
+dist/
+src-tauri/target/
+src-tauri/gen/
 
 # Local configuration and secrets
 .env
 .env.*
-config.json
 *.local.json
 
-# Runtime logs and debug output
+# Logs
 *.log
-last-error.txt
-freeflow.log
-
-# PyInstaller
-build/
-dist/
-*.spec
-
-# Packaging output
-release/
-
-# Test/cache output
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-
-# Node / Remotion
-node_modules/
-.npm-cache/
 
 # Editors and OS files
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .idea/
 *.swp
-*.swo
 Thumbs.db
 Desktop.ini
-
-# Temporary audio/output files
-freeflow-win-*.wav
-flowz-*.wav
-*.response
-*.curlrc
+*.tsbuildinfo
