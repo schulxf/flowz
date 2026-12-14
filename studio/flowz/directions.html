@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowz — três direções</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;800&family=Schibsted+Grotesk:wght@400;500;600&family=Martian+Mono:wght@400&family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* @section: board */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+a { color: inherit; }
+body { background: #F3F3F1; color: #1A1A1A; font-family: 'Hanken Grotesk', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+.board-head { max-width: 1120px; margin: 0 auto; padding: 56px 32px 8px; }
+.board-head h1 { font: 500 15px/1.4 'JetBrains Mono', Consolas, monospace; letter-spacing: .04em; color: #6B6B66; }
+.board-head p { margin-top: 10px; font-size: 22px; line-height: 1.4; max-width: 62ch; }
+.dir { max-width: 1120px; margin: 0 auto; padding: 56px 32px 72px; border-bottom: 1px solid #DADAD5; }
+.dir-meta { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; margin-bottom: 22px; }
+.dir-meta .tag { font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .08em; color: #8A8A84; text-transform: uppercase; }
+.dir-meta h2 { font: 600 34px/1.1 'Hanken Grotesk', sans-serif; margin-top: 6px; }
+.dir-meta p { margin-top: 8px; color: #55554F; max-width: 60ch; line-height: 1.5; }
+.dir-meta .faces { margin-top: 10px; font: 400 12.5px 'JetBrains Mono', monospace; color: #6B6B66; }
+.swatches { display: flex; gap: 6px; }
+.swatches span { width: 46px; height: 46px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); position: relative; }
+.swatches span::after { content: attr(data-hex); position: absolute; top: 52px; left: 0; font: 10px 'JetBrains Mono', monospace; color: #8A8A84; }
+.stage { position: relative; border-radius: 18px; padding: 34px 34px 120px; overflow: hidden; }
+.win { width: 100%; max-width: 980px; height: 560px; margin: 0 auto; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 20px 50px -20px rgba(0,0,0,.35); }
+.titlebar { height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; flex: none; }
+.titlebar .ctrl { display: flex; gap: 18px; font-size: 13px; opacity: .55; }
+.overlay-slot { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); }
+.say { position: absolute; right: 34px; bottom: 44px; font: 12px 'JetBrains Mono', monospace; opacity: .6; }
+
+/* ============ A · TAQUIGRAFIA ============ */
+.a { --paper: #EDF0E3; --paper-2: #E4E8D8; --ink: #1C2140; --ink-dim: #5D6178; --margin: #D2453A; --rule: #C9D3BC; --graphite: #8B8E84; }
+.a .stage { background: #DFE3D4; }
+.a .win { background: var(--paper); color: var(--ink); }
+.a .titlebar { border-bottom: 1px solid var(--rule); font: 500 12px 'JetBrains Mono', monospace; color: var(--ink-dim); }
+.a .titlebar b { font: italic 400 20px 'Instrument Serif', Georgia, serif; color: var(--ink); letter-spacing: 0; }
+.a .page { flex: 1; display: grid; grid-template-columns: 150px 1fr; position: relative;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); background-position: 0 14px; }
+.a .page::before { content: ""; position: absolute; left: 150px; top: 0; bottom: 0; width: 1.5px; background: var(--margin); opacity: .7; }
+.a nav { padding: 46px 0 0 26px; display: flex; flex-direction: column; gap: 0; }
+.a nav a { font: 500 13.5px/32px 'Hanken Grotesk', sans-serif; color: var(--graphite); text-decoration: none; }
+.a nav a.on { color: var(--ink); font-weight: 600; position: relative; }
+.a nav a.on::after { content: ""; position: absolute; left: -2px; right: 30px; bottom: 6px; height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 6'%3E%3Cpath d='M1 4 C 20 1, 40 6, 79 2' fill='none' stroke='%23D2453A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; background-size: 100% 100%; }
+.a nav .listen { margin-top: auto; padding-bottom: 26px; font: 11px/1.5 'JetBrains Mono', monospace; color: var(--ink-dim); }
+.a main { padding: 46px 56px 0 44px; }
+.a .date { font: 12px/32px 'JetBrains Mono', monospace; color: var(--ink-dim); letter-spacing: .02em; }
+.a .lede { font: italic 400 44px/64px 'Instrument Serif', Georgia, serif; max-width: 20ch; }
+.a .lede .n { font-style: normal; font-size: 92px; line-height: 64px; letter-spacing: -.02em; }
+.a .lede .app { text-decoration: underline; text-decoration-color: var(--margin); text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
+.a .notes { display: flex; gap: 46px; margin-top: 32px; }
+.a .notes div { font: 13px/32px 'Hanken Grotesk', sans-serif; color: var(--ink-dim); }
+.a .notes b { display: block; font: 400 30px/32px 'Instrument Serif', serif; color: var(--ink); }
+.a .quote { margin-top: 32px; font: italic 400 22px/32px 'Instrument Serif', serif; color: var(--ink); max-width: 40ch; }
+.a .quote small { font: 11px 'JetBrains Mono', monospace; color: var(--graphite); font-style: normal; margin-left: 8px; }
+.a .pill { width: 330px; height: 64px; border-radius: 32px; background: var(--paper); border: 1px solid var(--rule);
+  box-shadow: 0 10px 30px -12px rgba(28,33,64,.45); display: flex; align-items: center; padding: 0 22px 0 18px; gap: 12px; color: var(--ink); }
+.a .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--margin); flex: none; }
+.a .pill svg { flex: 1; height: 44px; }
+.a .pill .t { font: 11px 'JetBrains Mono', monospace; color: var(--ink-dim); }
+.a .say { color: var(--ink); }
+
+/* ============ B · NEON CREPÚSCULO ============ */
+.b { --dusk: #1E1B34; --dusk-2: #27233F; --line: #3A3456; --argon: #8EDCFF; --neon: #FF7A57; --mist: #B4AECB; --ink: #F1EEF8; }
+.b .stage { background: radial-gradient(120% 90% at 50% 0%, #3B3560 0%, #231F3B 60%, #1A1730 100%); }
+.b .win { background: linear-gradient(180deg, var(--dusk-2), var(--dusk)); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 30px 60px -20px rgba(0,0,0,.6); }
+.b .titlebar { color: var(--mist); font: 500 12px 'Schibsted Grotesk', sans-serif; }
+.b .titlebar b { font: 800 15px 'Syne', sans-serif; color: var(--ink); letter-spacing: .02em; }
+.b nav.top { display: flex; gap: 30px; padding: 6px 40px 0; font: 600 11px 'Schibsted Grotesk', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mist); }
+.b nav.top a { text-decoration: none; padding-bottom: 10px; position: relative; }
+.b nav.top a.on { color: var(--ink); }
+.b nav.top a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--argon); box-shadow: 0 0 10px var(--argon), 0 0 22px rgba(142,220,255,.6); }
+.b .body { flex: 1; display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; padding: 48px 40px 30px; }
+.b .big { font: 800 132px/0.9 'Syne', sans-serif; letter-spacing: -.03em; }
+.b .big-sub { font: 500 15px 'Schibsted Grotesk', sans-serif; color: var(--mist); margin-top: 14px; }
+.b .big-sub em { font-style: normal; color: var(--argon); }
+.b .tube { margin-top: 26px; height: 60px; width: 100%; }
+.b .side h3 { font: 600 11px 'Schibsted Grotesk', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mist); margin-bottom: 18px; }
+.b .app-row { display: grid; grid-template-columns: 90px 1fr 54px; align-items: center; gap: 12px; margin-bottom: 16px; font: 500 14px 'Schibsted Grotesk', sans-serif; }
+.b .app-row i { height: 2px; border-radius: 2px; background: var(--line); position: relative; }
+.b .app-row i::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 2px; background: var(--argon); box-shadow: 0 0 8px var(--argon); }
+.b .app-row span { font: 400 11px 'Martian Mono', monospace; color: var(--mist); text-align: right; }
+.b .facts { display: flex; gap: 30px; margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.b .facts div { font: 500 12px 'Schibsted Grotesk', sans-serif; color: var(--mist); }
+.b .facts b { display: block; font: 800 26px 'Syne', sans-serif; color: var(--ink); margin-bottom: 2px; }
+.b .pill { width: 340px; height: 64px; border-radius: 32px; background: rgba(30,27,52,.92); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -10px rgba(0,0,0,.6);
+  display: flex; align-items: center; padding: 0 22px; gap: 12px; color: var(--ink); }
+.b .pill svg { flex: 1; height: 46px; overflow: visible; }
+.b .pill .t { font: 400 10.5px 'Martian Mono', monospace; color: var(--mist); }
+.b .say { color: var(--mist); }
+
+/* ============ C · FITA ============ */
+.c { --alu: #E3E4E0; --alu-2: #D3D5D0; --graphite: #24262A; --dim: #6C6F73; --tape: #6B3F22; --rec: #E0362C; --label: #F4EEDB; }
+.c .stage { background: linear-gradient(180deg, #CDD0CB, #C2C5C0); }
+.c .win { background: linear-gradient(180deg, #ECEDEA, var(--alu)); color: var(--graphite); }
+.c .titlebar { font: 600 11px 'Archivo', sans-serif; font-stretch: 115%; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid var(--alu-2); }
+.c .deck { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 0; padding: 22px 36px 6px; }
+.c .reel { width: 64px; height: 64px; }
+.c .tapeline { height: 10px; background: linear-gradient(180deg, #7A4A2A, var(--tape)); border-radius: 1px; position: relative; overflow: hidden; }
+.c nav.ch { display: flex; gap: 8px; padding: 14px 36px 0; }
+.c nav.ch a { font: 600 11px 'Archivo', sans-serif; font-stretch: 112%; letter-spacing: .1em; text-transform: uppercase; text-decoration: none; color: var(--dim);
+  padding: 9px 14px; border-radius: 6px; background: linear-gradient(180deg, #F3F4F1, #DCDED9); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 1px 0 rgba(255,255,255,.8); }
+.c nav.ch a.on { color: var(--graphite); background: linear-gradient(180deg, #D7D9D4, #E7E8E4); box-shadow: inset 0 1px 3px rgba(0,0,0,.18); }
+.c nav.ch a b { color: var(--rec); margin-right: 6px; font-weight: 700; }
+.c .body { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr; gap: 34px; padding: 28px 36px; }
+.c .counter { font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 104px; line-height: .9; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.c .counter-sub { font: 600 12px 'Archivo', sans-serif; font-stretch: 115%; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin-top: 10px; }
+.c .label { margin-top: 26px; background: var(--label); border-radius: 4px; padding: 14px 18px; box-shadow: 0 1px 0 rgba(0,0,0,.08); font: 400 13.5px/1.5 'IBM Plex Mono', monospace; max-width: 44ch; transform: rotate(-.4deg); }
+.c .label small { display: block; font: 600 10px 'Archivo', sans-serif; font-stretch: 115%; letter-spacing: .14em; color: var(--rec); margin-bottom: 6px; }
+.c .meters h3 { font: 600 11px 'Archivo', sans-serif; font-stretch: 115%; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin-bottom: 14px; }
+.c .m { display: grid; grid-template-columns: 70px 1fr 40px; gap: 10px; align-items: center; margin-bottom: 11px; font: 500 12.5px 'Archivo', sans-serif; }
+.c .m i { height: 12px; background: repeating-linear-gradient(90deg, var(--graphite) 0 5px, transparent 5px 7px); -webkit-mask: linear-gradient(90deg, #000 var(--w), rgba(0,0,0,.12) var(--w)); mask: linear-gradient(90deg, #000 var(--w), rgba(0,0,0,.12) var(--w)); }
+.c .m span { font: 400 11px 'IBM Plex Mono', monospace; color: var(--dim); text-align: right; }
+.c .facts { display: flex; gap: 26px; margin-top: 22px; }
+.c .facts div { font: 600 10px 'Archivo', sans-serif; font-stretch: 115%; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.c .facts b { display: block; font: 700 22px 'Archivo', sans-serif; font-stretch: 110%; letter-spacing: 0; color: var(--graphite); text-transform: none; }
+.c .pill { width: 360px; height: 64px; border-radius: 14px; background: linear-gradient(180deg, #F1F2EF, #DADCD7); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 14px 30px -12px rgba(0,0,0,.45);
+  display: grid; grid-template-columns: 34px 1fr 34px auto; align-items: center; gap: 8px; padding: 0 16px 0 12px; color: var(--graphite); }
+.c .pill svg.r { width: 34px; height: 34px; }
+.c .pill .band { height: 26px; background: var(--tape); border-radius: 2px; overflow: hidden; }
+.c .pill .band svg { width: 100%; height: 100%; }
+.c .pill .t { font: 500 10.5px 'IBM Plex Mono', monospace; color: var(--rec); }
+.c .say { color: var(--graphite); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <h1>FLOWZ · ESTÚDIO · TRÊS DIREÇÕES</h1>
+  <p>Mesmo conteúdo, três sistemas visuais. Cada uma mostra a tela Início como “retrato do seu uso” e, embaixo, o overlay com o fio reagindo a uma voz simulada.</p>
+</header>
+
+<!-- @section: A -->
+<section class="dir a">
+  <div class="dir-meta">
+    <div>
+      <div class="tag">Direção A · clara</div>
+      <h2>Taquigrafia</h2>
+      <p>Um bloco de estenografia: papel verde-claro pautado, tinta azul-preta, margem vermelha. Sua voz vira um traço de caneta que se escreve enquanto você fala.</p>
+      <div class="faces">Instrument Serif · Hanken Grotesk · JetBrains Mono</div>
+    </div>
+    <div class="swatches"><span style="background:#EDF0E3" data-hex="EDF0E3"></span><span style="background:#1C2140" data-hex="1C2140"></span><span style="background:#D2453A" data-hex="D2453A"></span><span style="background:#C9D3BC" data-hex="C9D3BC"></span><span style="background:#8B8E84" data-hex="8B8E84"></span></div>
+  </div>
+  <div class="stage">
+    <div class="win">
+      <div class="titlebar"><b>Flowz</b><span class="ctrl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="page">
+        <nav>
+          <a class="on" href="#">Hoje</a><a href="#">Caderno</a><a href="#">Dicionário</a><a href="#">Ajustes</a>
+          <div class="listen">● ouvindo<br>Ctrl + Win</div>
+        </nav>
+        <main>
+          <div class="date">segunda-feira, 14 de dezembro</div>
+          <p class="lede">Hoje você disse <span class="n">2.937</span> palavras — quase metade no <span class="app">Slack</span>.</p>
+          <div class="notes">
+            <div><b>1 h 12 min</b>ganhos esta semana</div>
+            <div><b>384 ms</b>do soltar ao texto</div>
+            <div><b>48 mil</b>palavras em 14 dias</div>
+          </div>
+          <p class="quote">“Pessoal, subi a nova versão do onboarding em staging. Podem testar até o fim do dia?”<small>SLACK · 14:02</small></p>
+        </main>
+      </div>
+    </div>
+    <div class="overlay-slot"><div class="pill"><span class="dot"></span><svg viewBox="0 0 240 44" preserveAspectRatio="none"><path id="pathA" fill="none" stroke="#1C2140" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t" id="tA">0:00</span></div></div>
+    <div class="say">voz simulada</div>
+  </div>
+</section>
+
+<!-- @section: B -->
+<section class="dir b">
+  <div class="dir-meta">
+    <div>
+      <div class="tag">Direção B · crepúsculo</div>
+      <h2>Neon Crepúsculo</h2>
+      <p>Fim de tarde na cidade, não madrugada: violeta-acinzentado em vez de preto. O fio é um tubo de neon que acende com a sua voz e tremeluz no silêncio.</p>
+      <div class="faces">Syne · Schibsted Grotesk · Martian Mono</div>
+    </div>
+    <div class="swatches"><span style="background:#1E1B34" data-hex="1E1B34"></span><span style="background:#8EDCFF" data-hex="8EDCFF"></span><span style="background:#FF7A57" data-hex="FF7A57"></span><span style="background:#3A3456" data-hex="3A3456"></span><span style="background:#B4AECB" data-hex="B4AECB"></span></div>
+  </div>
+  <div class="stage">
+    <div class="win">
+      <div class="titlebar"><b>flowz</b><span class="ctrl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <nav class="top"><a class="on" href="#">Hoje</a><a href="#">Histórico</a><a href="#">Dicionário</a><a href="#">Ajustes</a></nav>
+      <div class="body">
+        <div>
+          <div class="big">2.937</div>
+          <div class="big-sub">palavras hoje · <em>aceso desde 08:12</em></div>
+          <svg class="tube" viewBox="0 0 520 60" preserveAspectRatio="none">
+            <defs><filter id="glowStatic" x="-10%" y="-80%" width="120%" height="260%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+            <path d="M4 40 C 60 40, 70 12, 120 14 S 170 46, 220 44 S 280 10, 330 12 S 390 44, 440 42 S 500 26, 516 24" fill="none" stroke="#8EDCFF" stroke-width="7" opacity=".45" filter="url(#glowStatic)"/>
+            <path d="M4 40 C 60 40, 70 12, 120 14 S 170 46, 220 44 S 280 10, 330 12 S 390 44, 440 42 S 500 26, 516 24" fill="none" stroke="#E6F8FF" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <div class="facts">
+            <div><b>1 h 12</b>ganhos na semana</div>
+            <div><b>384 ms</b>soltar → texto</div>
+            <div><b>48 mil</b>em 14 dias</div>
+          </div>
+        </div>
+        <div class="side">
+          <h3>Onde sua voz foi parar</h3>
+          <div class="app-row">Slack<i style="--w:92%"></i><span>1,3 mil</span></div>
+          <div class="app-row">Outlook<i style="--w:88%"></i><span>1,3 mil</span></div>
+          <div class="app-row">VS Code<i style="--w:76%"></i><span>1,1 mil</span></div>
+          <div class="app-row">Chrome<i style="--w:74%"></i><span>1,1 mil</span></div>
+          <div class="app-row">Notion<i style="--w:36%"></i><span>518</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="overlay-slot"><div class="pill"><svg viewBox="0 0 250 46" preserveAspectRatio="none">
+      <defs><filter id="glowB" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+      <path id="pathBglow" fill="none" stroke="#8EDCFF" stroke-width="6" filter="url(#glowB)"/>
+      <path id="pathB" fill="none" stroke="#E6F8FF" stroke-width="1.8" stroke-linecap="round"/>
+    </svg><span class="t" id="tB">0:00</span></div></div>
+    <div class="say">voz simulada</div>
+  </div>
+</section>
+
+<!-- @section: C -->
+<section class="dir c">
+  <div class="dir-meta">
+    <div>
+      <div class="tag">Direção C · meio-tom</div>
+      <h2>Fita</h2>
+      <p>Um gravador de estúdio redesenhado hoje: alumínio claro, fita marrom, botões de canal. O fio é a fita correndo entre dois carretéis, com a sua onda gravada nela.</p>
+      <div class="faces">Archivo Expanded · Archivo · IBM Plex Mono</div>
+    </div>
+    <div class="swatches"><span style="background:#E3E4E0" data-hex="E3E4E0"></span><span style="background:#24262A" data-hex="24262A"></span><span style="background:#6B3F22" data-hex="6B3F22"></span><span style="background:#E0362C" data-hex="E0362C"></span><span style="background:#F4EEDB" data-hex="F4EEDB"></span></div>
+  </div>
+  <div class="stage">
+    <div class="win">
+      <div class="titlebar"><span>Flowz · modelo 2</span><span class="ctrl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="deck">
+        <svg class="reel" id="reel1" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2B2D31"/><circle cx="32" cy="32" r="20" fill="#6B3F22"/><g fill="#E3E4E0"><circle cx="32" cy="18" r="4"/><circle cx="44" cy="39" r="4"/><circle cx="20" cy="39" r="4"/></g><circle cx="32" cy="32" r="5" fill="#E3E4E0"/></svg>
+        <div class="tapeline"></div>
+        <svg class="reel" id="reel2" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2B2D31"/><circle cx="32" cy="32" r="12" fill="#6B3F22"/><g fill="#E3E4E0"><circle cx="32" cy="18" r="4"/><circle cx="44" cy="39" r="4"/><circle cx="20" cy="39" r="4"/></g><circle cx="32" cy="32" r="5" fill="#E3E4E0"/></svg>
+      </div>
+      <nav class="ch"><a class="on" href="#"><b>01</b>Hoje</a><a href="#"><b>02</b>Histórico</a><a href="#"><b>03</b>Dicionário</a><a href="#"><b>04</b>Ajustes</a></nav>
+      <div class="body">
+        <div>
+          <div class="counter">2937</div>
+          <div class="counter-sub">Palavras gravadas hoje · lado A</div>
+          <div class="label"><small>ÚLTIMA FAIXA · SLACK · 14:02</small>Pessoal, subi a nova versão do onboarding em staging. Podem testar até o fim do dia?</div>
+          <div class="facts"><div><b>1 h 12</b>ganhos/semana</div><div><b>384 ms</b>latência</div><div><b>48 mil</b>14 dias</div></div>
+        </div>
+        <div class="meters">
+          <h3>Nível por app</h3>
+          <div class="m">Slack<i style="--w:92%"></i><span>1,3k</span></div>
+          <div class="m">Outlook<i style="--w:88%"></i><span>1,3k</span></div>
+          <div class="m">VS Code<i style="--w:76%"></i><span>1,1k</span></div>
+          <div class="m">Chrome<i style="--w:74%"></i><span>1,1k</span></div>
+          <div class="m">Notion<i style="--w:36%"></i><span>518</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="overlay-slot"><div class="pill">
+      <svg class="r" id="pr1" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#2B2D31"/><circle cx="17" cy="17" r="10" fill="#6B3F22"/><g fill="#E3E4E0"><circle cx="17" cy="9" r="2.2"/><circle cx="24" cy="21" r="2.2"/><circle cx="10" cy="21" r="2.2"/></g></svg>
+      <div class="band"><svg viewBox="0 0 220 26" preserveAspectRatio="none"><path id="pathC" fill="#E9C9A6"/></svg></div>
+      <svg class="r" id="pr2" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#2B2D31"/><circle cx="17" cy="17" r="7" fill="#6B3F22"/><g fill="#E3E4E0"><circle cx="17" cy="9" r="2.2"/><circle cx="24" cy="21" r="2.2"/><circle cx="10" cy="21" r="2.2"/></g></svg>
+      <span class="t" id="tC">● REC 0:00</span>
+    </div></div>
+    <div class="say">voz simulada</div>
+  </div>
+</section>
+
+<script>
+/* @section: js — simulated voice drives all three threads */
+const N = 64;
+const hist = new Array(N).fill(0);
+let level = 0, target = 0, t0 = performance.now(), nextSyl = 0, phase = 0;
+function voice(now) {
+  // syllable bursts with pauses between phrases (~4s talk, ~1.2s pause)
+  const cyc = (now - t0) % 5200;
+  if (cyc > 4000) target = 0.02;
+  else if (now > nextSyl) { target = 0.35 + Math.random() * 0.65; nextSyl = now + 90 + Math.random() * 160; }
+  else target *= 0.96;
+  level += (target - level) * (target > level ? 0.45 : 0.12);
+  return level;
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const pA = document.getElementById("pathA"), pB = document.getElementById("pathB"), pBg = document.getElementById("pathBglow"), pC = document.getElementById("pathC");
+const reels = ["reel1", "reel2", "pr1", "pr2"].map(id => document.getElementById(id));
+let rot = 0;
+function frame(now) {
+  const l = voice(now);
+  hist.push(l); hist.shift();
+  phase += 0.18 + l * 0.35;
+  const secs = (now - t0) / 1000;
+
+  // A — shorthand pen stroke: loops appear where the voice is loud
+  let dA = "";
+  for (let i = 0; i < N; i++) {
+    const a = hist[i], x = 6 + i * (228 / (N - 1)) + Math.cos(i * 0.9 + phase * 0.3) * a * 6;
+    const y = 22 + Math.sin(i * 0.9 + phase * 0.3) * a * 15;
+    dA += (i ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  pA.setAttribute("d", dA);
+
+  // B — neon tube: smooth standing wave, brightness follows the voice
+  let dB = "";
+  for (let i = 0; i <= 80; i++) {
+    const x = 4 + i * (242 / 80), env = Math.sin(Math.PI * i / 80);
+    const y = 23 + Math.sin(i * 0.32 + phase) * (2 + l * 15) * env;
+    dB += (i ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  pB.setAttribute("d", dB); pBg.setAttribute("d", dB);
+  const flick = l < 0.05 ? 0.35 + Math.random() * 0.15 : 0.55 + l * 0.45;
+  pBg.setAttribute("opacity", flick.toFixed(2)); pB.setAttribute("opacity", (0.6 + l * 0.4).toFixed(2));
+
+  // C — waveform printed on the tape, scrolling left
+  let top = "", bot = "";
+  for (let i = 0; i < N; i++) {
+    const x = i * (220 / (N - 1)), h = 1.5 + hist[i] * 10.5;
+    top += (i ? " L" : "M") + x.toFixed(1) + " " + (13 - h).toFixed(1);
+    bot = " L" + x.toFixed(1) + " " + (13 + h).toFixed(1) + bot;
+  }
+  pC.setAttribute("d", top + bot + " Z");
+  rot += 1.5 + l * 6;
+  reels.forEach((r, k) => r.style.transform = `rotate(${rot * (k % 2 ? 1.3 : 1)}deg)`);
+
+  document.getElementById("tA").textContent = fmt(secs);
+  document.getElementById("tB").textContent = fmt(secs);
+  document.getElementById("tC").textContent = "● REC " + fmt(secs);
+  requestAnimationFrame(frame);
+}
+reels.forEach(r => { r.style.transformOrigin = "50% 50%"; r.style.transformBox = "fill-box"; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
