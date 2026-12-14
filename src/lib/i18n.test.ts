@@ -21,7 +21,7 @@ describe("translations", () => {
     const t = makeT("en");
     expect(t("nav.home")).not.toBe("nav.home");
     const pt = makeT("pt-BR");
-    expect(pt("nav.home")).toBe("Início");
+    expect(pt("nav.home")).toBe("Hoje");
   });
 });
 
