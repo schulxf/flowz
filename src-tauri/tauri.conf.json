@@ -25,7 +25,8 @@
         "decorations": false,
         "transparent": false,
         "shadow": true,
-        "backgroundColor": "#0B0F17"
+        "backgroundColor": "#0B0F17",
+        "create": false
       },
       {
         "label": "overlay",
@@ -42,7 +43,8 @@
         "resizable": false,
         "focus": false,
         "focusable": false,
-        "visibleOnAllWorkspaces": true
+        "visibleOnAllWorkspaces": true,
+        "create": false
       }
     ],
     "security": {

@@ -26,9 +26,29 @@ export function Root() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([invoke("get_settings"), invoke("get_secret_status"), invoke("get_engine_state")])
-      .then(([settings, secrets, engine]) => setBoot({ settings, secrets, engine }))
-      .catch((e) => setError(String(e)));
+    let cancelled = false;
+    // The core may still be starting up (e.g. migrating 1.x data): retry briefly before failing.
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const [settings, secrets, engine] = await Promise.all([
+          invoke("get_settings"),
+          invoke("get_secret_status"),
+          invoke("get_engine_state"),
+        ]);
+        if (!cancelled) setBoot({ settings, secrets, engine });
+      } catch (e) {
+        if (cancelled) return;
+        if (attempt < 20) {
+          window.setTimeout(() => void load(attempt + 1), 250);
+        } else {
+          setError(String(e));
+        }
+      }
+    };
+    void load(0);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (error) return <div className="boot-error">Flowz: {error}</div>;

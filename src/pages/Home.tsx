@@ -53,7 +53,7 @@ export function HomePage({ go }: { go: (p: Page, s?: SettingsSection) => void })
         <Card
           className="chart-card"
           title={t("home.chart.title")}
-          action={stats && <span className="muted-sm tabular">{fmtCompact(stats.totalWords, lang)} {t("home.chart.words")}</span>}
+          action={stats && <span className="muted-sm tabular">{fmtCompact(stats.daily.reduce((sum, d) => sum + d.words, 0), lang)} {t("home.chart.words")}</span>}
         >
           {stats ? <DailyChart daily={stats.daily} /> : <div className="chart-skeleton" />}
         </Card>
