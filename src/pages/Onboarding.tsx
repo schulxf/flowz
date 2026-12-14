@@ -1,180 +1,163 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Lock, MousePointerClick, PartyPopper, Zap } from "lucide-react";
-import { listen, openExternal } from "../lib/ipc";
-import { useT } from "../lib/i18n";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronUp, Volume2, Wifi } from "lucide-react";
+import { invoke, listen } from "../lib/ipc";
+import { comboLabel, useLang, useT } from "../lib/i18n";
 import { useStore } from "../lib/store";
+import { fmtNumber } from "../lib/format";
 import { TRANSCRIPTION_PROVIDERS, providerInfo } from "../lib/providers";
-import { ApiKeyField, MicPicker } from "../components/fields";
-import { AppTile, Button, Combo, FlowzMark, Segmented } from "../components/ui";
+import type { TranscriptionProvider } from "../lib/types";
+import { ApiKeyField, MicMeter, MicSelect } from "../components/fields";
+import { Button, Caps, Choices, Mark, RestTube } from "../components/ui";
 
-const STEPS = ["welcome", "key", "mic", "try", "done"] as const;
-type Step = (typeof STEPS)[number];
+const STEPS = 5;
 
 export function Onboarding() {
   const t = useT();
   const { update } = useStore();
-  const [step, setStep] = useState<Step>("welcome");
-  const [dir, setDir] = useState<1 | -1>(1);
-  const idx = STEPS.indexOf(step);
-
-  const go = (to: Step) => {
-    setDir(STEPS.indexOf(to) > idx ? 1 : -1);
-    setStep(to);
-  };
-  const next = () => go(STEPS[Math.min(idx + 1, STEPS.length - 1)]);
-  const back = () => go(STEPS[Math.max(idx - 1, 0)]);
+  const [step, setStep] = useState(1);
   const finish = () => update((s) => void (s.onboardingCompleted = true));
+  const next = () => (step === STEPS ? finish() : setStep(step + 1));
+  const nextLabel = step === 1 ? t("onb.start") : step === STEPS ? t("onb.open") : t("onb.next");
 
   return (
-    <div className="onboarding">
+    <section className="onb" aria-labelledby="onb-label">
       <div className="onb-top">
-        <div className="onb-progress" aria-label={t("onb.step", { n: idx + 1, t: STEPS.length })}>
-          {STEPS.map((s, i) => (
-            <span key={s} className={`onb-dot ${i < idx ? "is-done" : ""} ${i === idx ? "is-current" : ""}`} />
+        <h1 className="sr-only" id="onb-label">
+          {t("onb.label")}
+        </h1>
+        <div className="onb-steps" aria-hidden="true">
+          {Array.from({ length: STEPS }, (_, i) => (
+            <i key={i} className={i < step ? "is-lit" : ""} />
           ))}
         </div>
-        {step !== "done" && (
-          <button className="link-btn onb-skip" onClick={finish}>
+        <span className="onb-count">{t("onb.count", { n: step, t: STEPS })}</span>
+        {step < STEPS && (
+          <Button variant="ghost" className="onb-skip" onClick={finish}>
             {t("onb.skip")}
-          </button>
+          </Button>
         )}
       </div>
 
-      <div className={`onb-stage dir-${dir === 1 ? "fwd" : "back"}`} key={step}>
-        {step === "welcome" && <Welcome onNext={next} />}
-        {step === "key" && <KeyStep />}
-        {step === "mic" && <MicStep />}
-        {step === "try" && <TryStep />}
-        {step === "done" && <Done onFinish={finish} />}
+      <div className="onb-body">
+        <div className="step" key={step}>
+          {step === 1 && <Welcome />}
+          {step === 2 && <KeyStep />}
+          {step === 3 && <MicStep />}
+          {step === 4 && <TryStep />}
+          {step === 5 && <DoneStep />}
+        </div>
       </div>
 
-      {step !== "welcome" && step !== "done" && (
-        <div className="onb-nav">
-          <Button variant="ghost" icon={<ArrowLeft size={15} />} onClick={back}>
-            {t("onb.back")}
-          </Button>
-          <span className="muted-sm tabular">{t("onb.step", { n: idx + 1, t: STEPS.length })}</span>
-          <Button variant="primary" iconRight={<ArrowRight size={15} />} onClick={next}>
-            {t("onb.next")}
-          </Button>
-        </div>
-      )}
-    </div>
+      <div className="onb-foot">
+        <Button variant="ghost" icon={<ArrowLeft className="ic" />} onClick={() => setStep(step - 1)} disabled={step === 1} style={{ visibility: step === 1 ? "hidden" : undefined }}>
+          {t("onb.back")}
+        </Button>
+        <Button variant="lit" size="lg" iconRight={<ArrowRight className="ic" />} onClick={next} autoFocus={step === 1}>
+          {nextLabel}
+        </Button>
+      </div>
+    </section>
   );
 }
 
-function Welcome({ onNext }: { onNext: () => void }) {
+function Welcome() {
   const t = useT();
-  const { settings } = useStore();
   return (
-    <div className="onb-welcome">
-      <div className="onb-ribbon" aria-hidden="true">
-        <FlowzMark size={132} strokeWidth={7} />
+    <>
+      <p className="micro">{t("onb.welcome.eyebrow")}</p>
+      <h2 className="onb-h">{t("onb.welcome.title")}</h2>
+      <p className="onb-p">{t("onb.welcome.body")}</p>
+      <div>
+        <RestTube className="onb-tube" />
       </div>
-      <h1 className="onb-display">{t("onb.welcome.title")}</h1>
-      <p className="onb-lead">{t("onb.welcome.body")}</p>
-      <div className="onb-combo">
-        <Combo keys={settings.hotkey} size="lg" />
-      </div>
-      <ul className="onb-points">
-        <li>
-          <Zap size={15} /> {t("onb.welcome.p1")}
-        </li>
-        <li>
-          <MousePointerClick size={15} /> {t("onb.welcome.p2")}
-        </li>
-        <li>
-          <Lock size={15} /> {t("onb.welcome.p3")}
-        </li>
-      </ul>
-      <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={onNext} autoFocus>
-        {t("onb.welcome.cta")}
-      </Button>
-    </div>
+    </>
   );
 }
 
 function KeyStep() {
   const t = useT();
-  const { settings, update } = useStore();
-  const provider = settings.transcription.provider;
+  const { settings, update, secrets } = useStore();
+  const provider = settings.transcription.provider === "custom" ? "groq" : settings.transcription.provider;
   const [ok, setOk] = useState<number | null>(null);
-  const [other, setOther] = useState(provider !== "groq");
+  const pick = (id: TranscriptionProvider) =>
+    update((s) => {
+      s.transcription.provider = id;
+      s.transcription.model = providerInfo(id).models[0] ?? s.transcription.model;
+    });
 
   return (
-    <div className="onb-card">
-      <h2 className="onb-title">{t("onb.key.title")}</h2>
-      <p className="onb-body">{t("onb.key.body")}</p>
-
-      {!other ? (
-        <Button variant="secondary" icon={<ExternalLink size={14} />} onClick={() => void openExternal("https://console.groq.com/keys")}>
-          {t("onb.key.open")}
-        </Button>
-      ) : (
-        <Segmented
+    <>
+      <p className="micro">{t("onb.key.eyebrow")}</p>
+      <h2 className="onb-h2">{t("onb.key.title")}</h2>
+      <div className="onb-split">
+        <Choices
           label={t("tx.provider")}
           value={provider}
-          onChange={(v) =>
-            update((s) => {
-              s.transcription.provider = v;
-              s.transcription.model = providerInfo(v).models[0] ?? s.transcription.model;
-            })
-          }
-          options={TRANSCRIPTION_PROVIDERS.filter((p) => p.id !== "custom").map((p) => ({ value: p.id, label: p.name }))}
+          onChange={(v) => {
+            setOk(null);
+            pick(v);
+          }}
+          options={TRANSCRIPTION_PROVIDERS.filter((p) => p.id !== "custom").map((p) => ({
+            value: p.id,
+            name: p.name,
+            desc: p.id === "groq" ? t("onb.key.groq") : t(p.desc),
+            tag: p.recommended ? t("common.recommended") : undefined,
+          }))}
         />
-      )}
-
-      <div className="onb-field">
-        <ApiKeyField provider={provider} autoTest onVerified={setOk} />
+        <div className="onb-form">
+          <span className="set-label">{secrets[provider] ? t("onb.key.saved") : t("onb.key.paste")}</span>
+          <ApiKeyField provider={provider} autoTest onVerified={setOk} />
+          {ok !== null ? (
+            <p className="ok-line" role="status">
+              <Wifi className="ic" /> {t("onb.key.ok", { ms: ok })}
+            </p>
+          ) : (
+            <p className="msg">{t("onb.key.where")}</p>
+          )}
+        </div>
       </div>
-      {ok !== null && (
-        <p className="onb-success">
-          <Check size={16} /> {t("onb.key.ok", { ms: ok })}
-        </p>
-      )}
-      {!other && (
-        <button className="link-btn" onClick={() => setOther(true)}>
-          {t("onb.key.other")}
-        </button>
-      )}
-    </div>
+    </>
   );
 }
 
 function MicStep() {
   const t = useT();
   const [heard, setHeard] = useState(false);
+  const onHeard = useCallback(() => setHeard(true), []);
   return (
-    <div className="onb-card">
-      <h2 className="onb-title">{t("onb.mic.title")}</h2>
-      <p className="onb-body">{t("onb.mic.body")}</p>
-      <div className="onb-field">
-        <MicPicker autoStart onHeard={() => setHeard(true)} />
+    <>
+      <p className="micro">{t("onb.mic.eyebrow")}</p>
+      <h2 className="onb-h2">{t("onb.mic.title")}</h2>
+      <div>
+        <MicSelect />
       </div>
-      <p className={heard ? "onb-success" : "muted-sm"} aria-live="polite">
+      <MicMeter on className="onb-mic" gain={0.5} onHeard={onHeard} />
+      <p className={heard ? "ok-line" : "msg"} aria-live="polite">
         {heard ? (
           <>
-            <Check size={16} /> {t("onb.mic.good")}
+            <Check className="ic" /> {t("onb.mic.good")}
           </>
         ) : (
           t("onb.mic.quiet")
         )}
       </p>
-    </div>
+    </>
   );
 }
 
 function TryStep() {
   const t = useT();
+  const lang = useLang();
   const { settings } = useStore();
   const [text, setText] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [latency, setLatency] = useState<number | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     ref.current?.focus();
     const un = listen("engine-state", (s) => {
-      if (s.phase === "done") setSuccess(true);
+      if (s.phase !== "done") return;
+      void invoke("get_history", { query: "", limit: 1, offset: 0 }).then((h) => setLatency(h[0]?.latencyMs ?? 0));
     });
     return () => {
       un.then((f) => f());
@@ -182,44 +165,65 @@ function TryStep() {
   }, []);
 
   return (
-    <div className="onb-card">
-      <h2 className="onb-title">{t("onb.try.title")}</h2>
-      <p className="onb-body">{t("onb.try.body")}</p>
-      <div className="onb-combo">
-        <Combo keys={settings.hotkey} size="lg" />
+    <>
+      <p className="micro">{t("onb.try.eyebrow")}</p>
+      <div className="try">
+        <Caps keys={settings.hotkey} size="lg" />
+        <div className="try-stage">
+          <h2 className="onb-h2">{t("onb.try.title")}</h2>
+          <label className="sr-only" htmlFor="try-area">
+            {t("onb.try.placeholder", { keys: comboLabel(settings.hotkey) })}
+          </label>
+          <textarea
+            ref={ref}
+            id="try-area"
+            className="field"
+            rows={3}
+            placeholder={t("onb.try.placeholder", { keys: comboLabel(settings.hotkey) })}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          {latency !== null && (
+            <span className="ok-line" role="status">
+              <Check className="ic" />
+              {latency > 0 ? t("onb.try.ok", { ms: fmtNumber(latency, lang) }) : t("onb.try.okNoMs")}
+            </span>
+          )}
+        </div>
       </div>
-      <textarea
-        ref={ref}
-        className={`textarea onb-try ${success ? "is-success" : ""}`}
-        rows={4}
-        placeholder={t("onb.try.placeholder")}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      {success && (
-        <p className="onb-success onb-celebrate">
-          <PartyPopper size={16} /> {t("onb.try.success")}
-        </p>
-      )}
-    </div>
+    </>
   );
 }
 
-function Done({ onFinish }: { onFinish: () => void }) {
+function DoneStep() {
   const t = useT();
+  const { settings } = useStore();
+  const now = new Date();
+  const time = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
   return (
-    <div className="onb-welcome">
-      <AppTile size={72} />
-      <h1 className="onb-display">{t("onb.done.title")}</h1>
-      <p className="onb-lead">{t("onb.done.body")}</p>
-      <ul className="onb-tips">
-        <li>{t("onb.done.tip1")}</li>
-        <li>{t("onb.done.tip2")}</li>
-        <li>{t("onb.done.tip3")}</li>
-      </ul>
-      <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={onFinish} autoFocus>
-        {t("onb.done.cta")}
-      </Button>
-    </div>
+    <>
+      <p className="micro">{t("onb.done.eyebrow")}</p>
+      <h2 className="onb-h">{t("onb.done.title")}</h2>
+      <p className="onb-p">
+        {t("onb.done.hold")} <Caps keys={settings.hotkey} /> {t("onb.done.body")}
+      </p>
+      <div className="tray-call" aria-hidden="true">
+        <span className="tray-pin">
+          <ArrowRight className="ic" />
+          Flowz
+        </span>
+        <div className="tray-demo">
+          <ChevronUp className="ic" />
+          <Mark />
+          <Wifi className="ic" />
+          <Volume2 className="ic" />
+          <span className="tray-time">
+            <span>{time}</span>
+            <span>{date}</span>
+          </span>
+        </div>
+      </div>
+    </>
   );
 }

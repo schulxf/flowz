@@ -8,6 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/martian-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/schibsted-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/syne':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -50,6 +59,15 @@ importers:
         version: 4.1.12(vite@8.4.3)
 
 packages:
+
+  '@fontsource/martian-mono@5.3.1':
+    resolution: {integrity: sha512-Ang8SfA2tg4BV4McDkanrCwCWVSuL1Grl02Vhbn8SleKeVdvmn3WE9+PemfUPWGM3jhqk0YldNUFpsaits8WgQ==}
+
+  '@fontsource/schibsted-grotesk@5.3.1':
+    resolution: {integrity: sha512-YrQIiSMt6wiMdAnYQo/rQaYHH/M7iVbM/or4V52pIVX4Ee+0gEUCEQH0ypVcr6mbzeBa9cDVuXFu4N2vJwpfJw==}
+
+  '@fontsource/syne@5.3.1':
+    resolution: {integrity: sha512-cPhbHJ+/iyB5mf/gpiQmliBY9o+PuIfIhEo3nmTdI7Xjb54Uh+zgK4eIuRIQkWGRtAYE9QprCCAUx0WBwytd3Q==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -728,6 +746,12 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@fontsource/martian-mono@5.3.1': {}
+
+  '@fontsource/schibsted-grotesk@5.3.1': {}
+
+  '@fontsource/syne@5.3.1': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 

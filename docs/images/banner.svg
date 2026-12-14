@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" role="img" aria-label="Flowz">
+  <defs>
+    <radialGradient id="dusk" cx="50%" cy="0%" r="90%">
+      <stop offset="0" stop-color="#3B3560"/>
+      <stop offset=".6" stop-color="#231F3B"/>
+      <stop offset="1" stop-color="#1A1730"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="glow-s" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <rect width="960" height="240" rx="24" fill="url(#dusk)"/>
+  <g transform="translate(150 70) scale(6.2)" fill="none" stroke-linecap="round">
+    <path d="M3 10 C8 2.5, 12 2.5, 16 10 S24 17.5, 29 10" stroke="#8EDCFF" stroke-width="3" opacity=".55" filter="url(#glow-s)"/>
+    <path d="M3 10 C8 2.5, 12 2.5, 16 10 S24 17.5, 29 10" stroke="#8EDCFF" stroke-width="1.6"/>
+    <path d="M3 10 C8 2.5, 12 2.5, 16 10 S24 17.5, 29 10" stroke="#F1EEF8" stroke-width=".6" opacity=".8"/>
+  </g>
+  <path d="M150 132 C 182 85, 207 85, 249 132 S 304 179, 330 132" fill="none" stroke="#8EDCFF" stroke-width="14" opacity=".22" filter="url(#glow)"/>
+  <text x="400" y="150" font-family="Syne, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="104" letter-spacing="-3" fill="#F1EEF8">Flowz</text>
+</svg>

@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, History as HistoryIcon, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Sparkles, Trash2 } from "lucide-react";
 import { invoke } from "../lib/ipc";
 import { useLang, useT } from "../lib/i18n";
 import { useHistory } from "../lib/hooks";
-import { dayKey, fmtDayHeading, fmtTime } from "../lib/format";
+import { dayKey, fmtDayHeading, fmtNumber, fmtTime } from "../lib/format";
 import type { HistoryEntry } from "../lib/types";
-import { AppDot, Badge, Button, CopyButton, IconButton, PageHeader, TextInput, appDisplayName } from "../components/ui";
+import { Button, CopyBtn, appDisplayName } from "../components/ui";
 
 export function HistoryPage() {
   const t = useT();
@@ -20,7 +20,7 @@ export function HistoryPage() {
       const key = dayKey(h.timestamp);
       let g = out[out.length - 1];
       if (!g || g.key !== key) {
-        g = { key, heading: fmtDayHeading(h.timestamp, lang, t("history.today"), t("history.yesterday")), entries: [] };
+        g = { key, heading: fmtDayHeading(h.timestamp, lang, t("common.today"), t("common.yesterday")), entries: [] };
         out.push(g);
       }
       g.entries.push(h);
@@ -37,127 +37,129 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="page page-history">
-      <PageHeader
-        title={t("history.title")}
-        subtitle={t("history.subtitle")}
-        actions={
-          !isEmpty &&
-          (confirming ? (
-            <div className="confirm-inline" role="alertdialog" aria-label={t("history.clear")}>
-              <span>{t("history.clearConfirm", { n: hasMore ? `${total}+` : total })}</span>
-              <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} autoFocus>
-                {t("history.cancel")}
-              </Button>
-              <Button size="sm" variant="danger" onClick={clearAll}>
-                {t("history.clearYes")}
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm" variant="danger-ghost" icon={<Trash2 size={14} />} onClick={() => setConfirming(true)}>
-              {t("history.clear")}
-            </Button>
-          ))
-        }
-      />
+    <div className="page is-entering">
+      <header className="page-head">
+        <div>
+          <h1 className="page-title">{t("history.title")}</h1>
+          <p className="page-sub">{t("history.sub")}</p>
+        </div>
+      </header>
 
       {!isEmpty && (
-        <TextInput
-          className="history-search"
-          icon={<Search size={15} />}
-          placeholder={t("history.search")}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label={t("history.search")}
-          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-          trailing={
-            query && (
-              <IconButton label={t("history.cancel")} onClick={() => setQuery("")}>
-                <X size={14} />
-              </IconButton>
-            )
-          }
-        />
-      )}
-
-      {isEmpty && (
-        <div className="empty-state">
-          <span className="empty-icon">
-            <HistoryIcon size={22} />
-          </span>
-          <h3>{t("history.empty.title")}</h3>
-          <p>{t("history.empty.body")}</p>
+        <div className="hist-tools">
+          <label className="search">
+            <span className="sr-only">{t("history.search")}</span>
+            <Search className="ic" aria-hidden="true" />
+            <input
+              className="field"
+              type="search"
+              placeholder={t("history.search")}
+              value={query}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            />
+          </label>
+          <Button variant="ghost" icon={<Trash2 className="ic" />} onClick={() => setConfirming(true)} disabled={confirming}>
+            {t("history.clear")}
+          </Button>
         </div>
       )}
 
-      {items && total === 0 && query && <p className="muted-sm history-noresults">{t("history.noResults", { q: query })}</p>}
+      {confirming && (
+        <div className="confirm" role="alertdialog" aria-labelledby="hist-confirm">
+          <p id="hist-confirm">{t("history.clear.confirm", { n: hasMore ? `${fmtNumber(total, lang)}+` : fmtNumber(total, lang) })}</p>
+          <Button variant="ghost" onClick={() => setConfirming(false)} autoFocus>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="warn" onClick={clearAll}>
+            {t("history.clear.yes")}
+          </Button>
+        </div>
+      )}
+
+      {isEmpty && (
+        <div className="empty">
+          <p className="empty-title">{t("history.empty.title")}</p>
+          <p className="dim">{t("history.empty.body")}</p>
+        </div>
+      )}
+
+      {items && total === 0 && query && (
+        <div className="empty">
+          <p className="empty-title">{t("history.noResults", { q: query.trim() })}</p>
+          <p className="dim">{t("history.noResults.body")}</p>
+        </div>
+      )}
 
       {groups.map((g) => (
-        <section key={g.key} className="history-group">
-          <h2 className="history-day">{g.heading}</h2>
-          <ul className="history-list">
+        <section key={g.key} aria-label={g.heading}>
+          <h2 className="micro hist-day">{g.heading}</h2>
+          <ul>
             {g.entries.map((h) => (
-              <HistoryItem key={h.id} entry={h} onDeleted={() => remove(h.id)} />
+              <Entry key={h.id} entry={h} onDeleted={() => remove(h.id)} />
             ))}
           </ul>
         </section>
       ))}
 
       {hasMore && (
-        <div className="history-more">
-          <Button variant="ghost" onClick={() => void loadMore()}>
-            {t("history.loadMore")}
-          </Button>
+        <div className="more">
+          <Button onClick={() => void loadMore()}>{t("history.more")}</Button>
         </div>
       )}
     </div>
   );
 }
 
-function HistoryItem({ entry: h, onDeleted }: { entry: HistoryEntry; onDeleted: () => void }) {
+function Entry({ entry: h, onDeleted }: { entry: HistoryEntry; onDeleted: () => void }) {
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const differs = h.rawText.trim() !== h.text.trim();
 
   const del = async () => {
-    onDeleted();
+    setLeaving(true);
+    window.setTimeout(onDeleted, 220);
     await invoke("delete_history_entry", { id: h.id });
   };
 
   return (
-    <li className={`history-item ${open ? "is-open" : ""}`}>
-      <div className="history-time tabular">{fmtTime(h.timestamp, lang)}</div>
-      <div className="history-body">
-        <p className="history-text">{h.text}</p>
-        <div className="history-meta">
-          <span className="history-app" title={h.appTitle ?? undefined}>
-            <AppDot app={h.app} />
-            {appDisplayName(h.app, t("history.unknownApp"))}
-          </span>
+    <li className={`entry ${leaving ? "is-leaving" : ""}`}>
+      <span className="entry-time num">{fmtTime(h.timestamp, lang)}</span>
+      <div className="entry-body">
+        <p className="entry-text">{h.text}</p>
+        <div className="meta">
+          <span title={h.appTitle ?? undefined}>{appDisplayName(h.app, t("common.unknownApp"))}</span>
+          {h.durationMs > 0 && <span>{(h.durationMs / 1000).toLocaleString(lang === "en" ? "en-US" : "pt-BR", { maximumFractionDigits: 1 })} s</span>}
+          {h.latencyMs > 0 && <span>{fmtNumber(h.latencyMs, lang)} ms</span>}
           <span>{t("history.words", { n: h.words })}</span>
-          <span>{t("history.duration", { s: (h.durationMs / 1000).toFixed(1) })}</span>
-          <span className="tabular">{t("history.latency", { ms: h.latencyMs })}</span>
-          {h.enhanced && <Badge tone="accent">{t("history.enhanced")}</Badge>}
+          {h.enhanced && (
+            <span className="enh">
+              <Sparkles className="ic" />
+              {t("common.enhanced")}
+            </span>
+          )}
           {h.enhanced && differs && (
-            <button className="history-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-              {open ? t("history.collapse") : t("history.expand")}
-              <ChevronDown size={13} className="chev" />
+            <button className="linkbtn mono" onClick={() => setOpen(!open)} aria-expanded={open}>
+              {open ? t("history.hideOriginal") : t("history.showOriginal")}
+              {open ? <ChevronUp className="ic" /> : <ChevronDown className="ic" />}
             </button>
           )}
         </div>
         {open && (
-          <div className="history-raw">
-            <div className="history-raw-label">{t("history.raw")}</div>
+          <div className="orig">
+            <span className="micro">{t("history.original")}</span>
             <p>{h.rawText}</p>
           </div>
         )}
       </div>
-      <div className="history-actions">
-        <CopyButton text={h.text} compact />
-        <IconButton label={t("history.delete")} className="is-danger" onClick={del}>
-          <Trash2 size={15} />
-        </IconButton>
+      <div className="entry-actions">
+        <CopyBtn text={h.text} />
+        <Button variant="danger" size="sm" icon={<Trash2 className="ic" />} onClick={del} aria-label={t("history.delete")}>
+          {t("history.delete")}
+        </Button>
       </div>
     </li>
   );

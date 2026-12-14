@@ -13,6 +13,9 @@
     "app:build": "tauri build"
   },
   "dependencies": {
+    "@fontsource/martian-mono": "^5.3.1",
+    "@fontsource/schibsted-grotesk": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2",
     "@tauri-apps/plugin-opener": "^2",

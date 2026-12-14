@@ -1,57 +1,126 @@
+// Flowz UI primitives — Neon Crepúsculo.
 import {
   forwardRef,
   useEffect,
-  useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
-  type InputHTMLAttributes,
+  type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   type SelectHTMLAttributes,
 } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy, LoaderCircle } from "lucide-react";
 import { comboKeys, useT } from "../lib/i18n";
-import { invoke } from "../lib/ipc";
+import { invoke, listen } from "../lib/ipc";
+import { MARK_D, fit, liveTube, paint, parts, restD } from "./tube";
 
 // ---------------------------------------------------------------------------
-// Brand
+// The tube
 // ---------------------------------------------------------------------------
 
-export function FlowzMark({ size = 20, strokeWidth = 9 }: { size?: number; strokeWidth?: number }) {
-  const id = useId();
+/** Glow filters used by every tube; render once per document. */
+export function GlowDefs() {
   return (
-    <svg width={size} height={size} viewBox="12 18 76 64" aria-hidden="true" className="flowz-mark">
+    <svg className="svg-defs" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={id} x1="20" y1="26" x2="80" y2="74" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#B9ECFF" />
-          <stop offset="0.45" stopColor="#5CCBFF" />
-          <stop offset="1" stopColor="#1E9BEF" />
-        </linearGradient>
+        <filter id="f-glow-s" filterUnits="userSpaceOnUse" x="-200" y="-200" width="800" height="600">
+          <feGaussianBlur stdDeviation="1.6" />
+        </filter>
+        <filter id="f-glow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="3200" height="1000">
+          <feGaussianBlur stdDeviation="3.2" />
+        </filter>
+        <filter id="f-glow-l" filterUnits="userSpaceOnUse" x="-200" y="-200" width="3200" height="1000">
+          <feGaussianBlur stdDeviation="6" />
+        </filter>
       </defs>
-      <path
-        d="M20 52 C 30 26, 42 26, 50 50 S 70 74, 80 48"
-        fill="none"
-        stroke={`url(#${id})`}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-      />
     </svg>
   );
 }
 
-export function AppTile({ size = 30 }: { size?: number }) {
+/** The Flowz mark: the tube at rest. */
+export function Mark({ className = "" }: { className?: string }) {
   return (
-    <span className="app-tile" style={{ width: size, height: size }}>
-      <FlowzMark size={size * 0.62} strokeWidth={10} />
-    </span>
+    <svg className={`tube mark ${className}`} viewBox="0 0 32 20" aria-hidden="true">
+      <path className="tube-glow" d={MARK_D} />
+      <path className="tube-core" d={MARK_D} />
+      <path className="tube-hot" d={MARK_D} />
+    </svg>
   );
+}
+
+export const TubeSvg = forwardRef<SVGSVGElement, { className?: string; hot?: boolean }>(function TubeSvg(
+  { className = "", hot = true },
+  ref,
+) {
+  return (
+    <svg ref={ref} className={`tube ${className}`} aria-hidden="true">
+      <path className="tube-glow" />
+      <path className="tube-core" />
+      {hot && <path className="tube-hot" />}
+    </svg>
+  );
+});
+
+/** A tube resting in its calm wave, redrawn on resize. */
+export function RestTube({ className = "" }: { className?: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const draw = () => {
+      const [w, h] = fit(svg);
+      if (w) paint(parts(svg), restD(w, h));
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, []);
+  return <TubeSvg ref={ref} className={className} />;
+}
+
+/** Keep the latest value of a 0..1 level event in a ref (no re-render per sample). */
+export function useLevelRef(event: "mic-level" | "audio-level", active: boolean): RefObject<number> {
+  const level = useRef(0);
+  useEffect(() => {
+    level.current = 0;
+    if (!active) return;
+    const un = listen(event, (v) => {
+      level.current = Math.max(0, Math.min(1, v));
+    });
+    return () => {
+      un.then((f) => f());
+    };
+  }, [event, active]);
+  return level;
+}
+
+/** Drive a tube from a level ref at display rate while mounted. */
+export function useLiveTube(svgRef: RefObject<SVGSVGElement | null>, level: RefObject<number>, on: boolean, gain = 0.42) {
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const tube = liveTube(svg, gain);
+    let smooth = 0;
+    let frame = 0;
+    const tick = (now: number) => {
+      const target = level.current ?? 0;
+      smooth += (target - smooth) * (target > smooth ? 0.4 : 0.12);
+      tube.frame(now, smooth, on);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [svgRef, level, on, gain]);
 }
 
 // ---------------------------------------------------------------------------
 // Buttons
 // ---------------------------------------------------------------------------
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost";
+type ButtonVariant = "default" | "lit" | "warn" | "ghost" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -62,37 +131,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "secondary", size = "md", icon, iconRight, loading, children, className = "", disabled, ...rest },
+  { variant = "default", size = "md", icon, iconRight, loading, children, className = "", disabled, type = "button", ...rest },
   ref,
 ) {
+  const v = variant === "default" ? "" : `btn-${variant === "danger" ? "ghost btn-danger" : variant}`;
+  const s = size === "md" ? "" : `btn-${size}`;
   return (
-    <button
-      ref={ref}
-      className={`btn btn-${variant} btn-${size} ${className}`}
-      disabled={disabled || loading}
-      {...rest}
-    >
-      {loading ? <Spinner size={14} /> : icon}
-      {children && <span>{children}</span>}
+    <button ref={ref} type={type} className={`btn ${v} ${s} ${className}`} disabled={disabled || loading} {...rest}>
+      {loading ? <LoaderCircle className="ic spin" /> : icon}
+      {children !== undefined && children !== null && <span>{children}</span>}
       {iconRight}
     </button>
   );
 });
 
-export function IconButton({
-  label,
-  children,
-  className = "",
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return (
-    <button className={`icon-btn ${className}`} aria-label={label} title={label} {...rest}>
-      {children}
-    </button>
-  );
-}
-
-export function CopyButton({ text, compact = false }: { text: string; compact?: boolean }) {
+export function CopyBtn({ text, size = "sm" }: { text: string; size?: "sm" | "md" }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -103,27 +156,16 @@ export function CopyButton({ text, compact = false }: { text: string; compact?: 
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 1400);
   };
-  const label = copied ? t("common.copied") : t("common.copy");
-  if (compact) {
-    return (
-      <IconButton label={label} onClick={onCopy} className={copied ? "is-ok" : ""}>
-        {copied ? <Check size={15} /> : <Copy size={15} />}
-      </IconButton>
-    );
-  }
   return (
-    <Button size="sm" variant="ghost" onClick={onCopy} icon={copied ? <Check size={14} /> : <Copy size={14} />}>
-      {label}
+    <Button
+      variant="ghost"
+      size={size}
+      className={copied ? "is-ok" : ""}
+      icon={copied ? <Check className="ic" /> : <Copy className="ic" />}
+      onClick={onCopy}
+    >
+      {copied ? t("common.copied") : t("common.copy")}
     </Button>
-  );
-}
-
-export function Spinner({ size = 16 }: { size?: number }) {
-  return (
-    <svg className="spinner" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
   );
 }
 
@@ -142,75 +184,86 @@ export function Switch({
   label: string;
   disabled?: boolean;
 }) {
+  const ref = useRef<HTMLButtonElement>(null);
   return (
     <button
+      ref={ref}
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      className={`switch ${checked ? "is-on" : ""}`}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="switch-thumb" />
-    </button>
+      className="switch"
+      onClick={() => {
+        const el = ref.current;
+        if (el && !checked) {
+          el.classList.remove("just-lit");
+          void el.offsetWidth;
+          el.classList.add("just-lit");
+        }
+        onChange(!checked);
+      }}
+    />
   );
 }
 
-export interface SegmentOption<T extends string> {
-  value: T;
-  label: ReactNode;
-  icon?: ReactNode;
+function arrowNav<T>(e: KeyboardEvent, values: T[], current: T, onChange: (v: T) => void, root: HTMLElement | null) {
+  const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+  if (!keys.includes(e.key)) return;
+  e.preventDefault();
+  const idx = Math.max(0, values.indexOf(current));
+  const fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
+  const next = (idx + (fwd ? 1 : values.length - 1)) % values.length;
+  onChange(values[next]);
+  const btns = root?.querySelectorAll<HTMLButtonElement>("[role=radio]");
+  btns?.[next]?.focus();
 }
 
-export function Segmented<T extends string>({
+export interface SegOption<T extends string> {
+  value: T;
+  label: ReactNode;
+}
+
+export function Seg<T extends string>({
   value,
   options,
   onChange,
   label,
-  size = "md",
+  mono = false,
 }: {
   value: T;
-  options: SegmentOption<T>[];
+  options: SegOption<T>[];
   onChange: (v: T) => void;
   label: string;
-  size?: "sm" | "md";
+  mono?: boolean;
 }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const idx = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    const next = (idx + (e.key === "ArrowRight" ? 1 : options.length - 1)) % options.length;
-    onChange(options[next].value);
-    refs.current[next]?.focus();
-  };
+  const ref = useRef<HTMLDivElement>(null);
   return (
     <div
-      className={`segmented segmented-${size}`}
+      ref={ref}
+      className="seg"
       role="radiogroup"
       aria-label={label}
-      onKeyDown={onKey}
-      style={{ "--seg-count": options.length, "--seg-index": idx } as React.CSSProperties}
+      onKeyDown={(e) =>
+        arrowNav(
+          e,
+          options.map((o) => o.value),
+          value,
+          onChange,
+          ref.current,
+        )
+      }
     >
-      <span className="segmented-indicator" aria-hidden="true" />
-      {options.map((o, i) => (
+      {options.map((o) => (
         <button
           key={o.value}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
           type="button"
           role="radio"
           aria-checked={o.value === value}
           tabIndex={o.value === value ? 0 : -1}
-          className={`segmented-item ${o.value === value ? "is-active" : ""}`}
+          className={`seg-btn ${mono ? "mono" : ""}`}
           onClick={() => onChange(o.value)}
         >
-          {o.icon}
           {o.label}
         </button>
       ))}
@@ -218,31 +271,76 @@ export function Segmented<T extends string>({
   );
 }
 
-export const TextInput = forwardRef<
-  HTMLInputElement,
-  InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode; mono?: boolean; trailing?: ReactNode }
->(function TextInput({ icon, mono, trailing, className = "", ...rest }, ref) {
-  return (
-    <div className={`input ${icon ? "has-icon" : ""} ${className}`}>
-      {icon && <span className="input-icon">{icon}</span>}
-      <input ref={ref} className={mono ? "mono" : ""} spellCheck={false} {...rest} />
-      {trailing && <span className="input-trailing">{trailing}</span>}
-    </div>
-  );
-});
+export interface ChoiceOption<T extends string> {
+  value: T;
+  name: ReactNode;
+  desc?: ReactNode;
+  tag?: ReactNode;
+}
 
-export function Select({ children, className = "", ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Choices<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: T;
+  options: ChoiceOption<T>[];
+  onChange: (v: T) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   return (
-    <div className={`select ${className}`}>
-      <select {...rest}>{children}</select>
-      <svg className="select-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
+    <div
+      ref={ref}
+      className="choices"
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) =>
+        arrowNav(
+          e,
+          options.map((o) => o.value),
+          value,
+          onChange,
+          ref.current,
+        )
+      }
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          tabIndex={o.value === value ? 0 : -1}
+          className="choice"
+          disabled={disabled}
+          onClick={() => onChange(o.value)}
+        >
+          <span className="choice-dot" />
+          <span>
+            <span className="choice-name">{o.name}</span>
+            {o.desc && <span className="choice-desc">{o.desc}</span>}
+          </span>
+          {o.tag ? <span className="tag">{o.tag}</span> : <span />}
+        </button>
+      ))}
     </div>
   );
 }
 
-export function Slider({
+export function Select({ children, className = "", mono = false, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { mono?: boolean }) {
+  return (
+    <span className={`select ${mono ? "mono" : ""} ${className}`}>
+      <select {...rest}>{children}</select>
+      <ChevronDown className="ic" aria-hidden="true" />
+    </span>
+  );
+}
+
+export function Range({
   value,
   min,
   max,
@@ -250,6 +348,7 @@ export function Slider({
   onChange,
   label,
   format,
+  disabled,
 }: {
   value: number;
   min: number;
@@ -257,24 +356,27 @@ export function Slider({
   step?: number;
   onChange: (v: number) => void;
   label: string;
-  format?: (v: number) => string;
+  format: (v: number) => string;
+  disabled?: boolean;
 }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <div className="slider">
+    <>
       <input
+        className="range"
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         aria-label={label}
-        aria-valuetext={format?.(value)}
+        aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        style={{ "--pct": `${pct}%` } as React.CSSProperties}
+        style={{ "--p": `${pct}%` } as CSSProperties}
       />
-      {format && <span className="slider-value tabular">{format(value)}</span>}
-    </div>
+      <output className="out">{format(value)}</output>
+    </>
   );
 }
 
@@ -282,18 +384,14 @@ export function Slider({
 // Keycaps
 // ---------------------------------------------------------------------------
 
-export function Keycap({ children, size = "md" }: { children: ReactNode; size?: "sm" | "md" | "lg" }) {
-  return <kbd className={`keycap keycap-${size}`}>{children}</kbd>;
-}
-
-export function Combo({ keys, size = "md", live = false }: { keys: number[]; size?: "sm" | "md" | "lg"; live?: boolean }) {
+export function Caps({ keys, size = "md", live = false }: { keys: number[]; size?: "md" | "lg"; live?: boolean }) {
   const names = comboKeys(keys);
   return (
-    <span className={`combo ${live ? "is-live" : ""}`} aria-label={names.join(" + ")}>
+    <span className={`caps ${size === "lg" ? "caps-lg" : ""} ${live ? "is-live" : ""}`} aria-label={names.join(" + ")}>
       {names.map((k, i) => (
-        <span key={`${k}-${i}`} className="combo-part">
-          {i > 0 && <span className="combo-plus">+</span>}
-          <Keycap size={size}>{k}</Keycap>
+        <span key={`${k}-${i}`} className="caps">
+          {i > 0 && <span className="kbd-plus">+</span>}
+          <kbd className="kbd">{k}</kbd>
         </span>
       ))}
     </span>
@@ -301,104 +399,40 @@ export function Combo({ keys, size = "md", live = false }: { keys: number[]; siz
 }
 
 // ---------------------------------------------------------------------------
-// Layout helpers
+// Layout
 // ---------------------------------------------------------------------------
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  return (
-    <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {subtitle && <p className="page-subtitle">{subtitle}</p>}
-      </div>
-      {actions && <div className="page-actions">{actions}</div>}
-    </header>
-  );
-}
-
-export function Card({ children, className = "", title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
-  return (
-    <section className={`card ${className}`}>
-      {(title || action) && (
-        <div className="card-head">
-          {title && <h3 className="card-title">{title}</h3>}
-          {action}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
-/** A settings row: label + description on the left, control on the right (or below when `stacked`). */
-export function Row({
+/** A settings row: label + description on the left, control on the right (or below when `stack`). */
+export function SetRow({
   label,
-  description,
+  desc,
   children,
-  stacked = false,
+  stack = false,
   htmlFor,
+  dim = false,
 }: {
   label: ReactNode;
-  description?: ReactNode;
+  desc?: ReactNode;
   children?: ReactNode;
-  stacked?: boolean;
+  stack?: boolean;
   htmlFor?: string;
+  dim?: boolean;
 }) {
   return (
-    <div className={`row ${stacked ? "is-stacked" : ""}`}>
-      <div className="row-text">
+    <div className={`set ${stack ? "set-stack" : ""} ${dim ? "is-dim" : ""}`}>
+      <div>
         {htmlFor ? (
-          <label className="row-label" htmlFor={htmlFor}>
+          <label className="set-label" htmlFor={htmlFor}>
             {label}
           </label>
         ) : (
-          <div className="row-label">{label}</div>
+          <div className="set-label">{label}</div>
         )}
-        {description && <div className="row-desc">{description}</div>}
+        {desc && <div className="set-desc">{desc}</div>}
       </div>
-      {children && <div className="row-control">{children}</div>}
+      {children}
     </div>
   );
-}
-
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "accent" | "ok" | "warn" | "bad" }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
-}
-
-/** Segmented LED-style level meter. `level` is 0..1. */
-export function LevelMeter({ level, bars = 28 }: { level: number; bars?: number }) {
-  const lit = Math.round(Math.min(1, Math.max(0, level)) * bars);
-  return (
-    <div className="level-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
-      {Array.from({ length: bars }, (_, i) => (
-        <span
-          key={i}
-          className={`level-bar ${i < lit ? "is-lit" : ""} ${i >= bars * 0.85 ? "is-hot" : i >= bars * 0.65 ? "is-warm" : ""}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** Smooth an incoming 0..1 signal with fast attack / slow release. */
-export function useSmoothedLevel(raw: number, attack = 0.55, release = 0.12): number {
-  const [v, setV] = useState(0);
-  const target = useRef(raw);
-  target.current = raw;
-  useEffect(() => {
-    let frame = 0;
-    let cur = 0;
-    const tick = () => {
-      const tgt = target.current;
-      cur += (tgt - cur) * (tgt > cur ? attack : release);
-      if (Math.abs(cur - tgt) < 0.001) cur = tgt;
-      setV(cur);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [attack, release]);
-  return v;
 }
 
 export function appDisplayName(exe: string | null, fallback: string): string {
@@ -429,11 +463,4 @@ export function appDisplayName(exe: string | null, fallback: string): string {
     flowz: "Flowz",
   };
   return known[base.toLowerCase()] ?? base.charAt(0).toUpperCase() + base.slice(1);
-}
-
-/** Deterministic hue per app so its dot keeps the same color everywhere. */
-export function AppDot({ app }: { app: string | null }) {
-  let h = 210;
-  if (app) for (const c of app) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return <span className="app-dot" style={{ "--h": h } as React.CSSProperties} aria-hidden="true" />;
 }

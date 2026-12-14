@@ -126,6 +126,12 @@ pub fn run() {
             }
             app.manage(engine.clone());
 
+            // Windows are declared with `create: false` and built only now, so the UI can
+            // never call a command before the engine state exists.
+            for config in app.config().app.windows.clone() {
+                tauri::WebviewWindowBuilder::from_config(&handle, &config)?.build()?;
+            }
+
             let (tx, rx) = crossbeam_channel::unbounded();
             if let Err(e) = hotkey::install(settings.hotkey.clone(), tx) {
                 log::error!("could not install the keyboard hook: {e:#}");

@@ -1,13 +1,12 @@
-// Composite controls shared by Settings and Onboarding.
+// Composite controls shared by Ajustes and Onboarding.
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, KeyRound, Mic, RotateCcw, Square, Wifi, XCircle } from "lucide-react";
+import { Check, ExternalLink, Mic, RotateCcw, Square, TriangleAlert, Wifi } from "lucide-react";
 import { errorMessage, invoke, listen, openExternal } from "../lib/ipc";
 import { useT } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { providerInfo } from "../lib/providers";
-import { useLevelEvent } from "../lib/hooks";
 import type { InputDevice, TranscriptionProvider } from "../lib/types";
-import { Button, Combo, LevelMeter, Select, Spinner, TextInput, useSmoothedLevel } from "./ui";
+import { Button, Caps, Select, TubeSvg, useLevelRef, useLiveTube } from "./ui";
 
 export const DEFAULT_HOTKEY = [0x11, 0x5b];
 
@@ -27,11 +26,7 @@ export function HotkeyField() {
       setLive(keys);
       if (done) {
         setCapturing(false);
-        if (keys.length) {
-          update((s) => {
-            s.hotkey = keys;
-          });
-        }
+        if (keys.length) update((s) => void (s.hotkey = keys));
       }
     });
     return () => {
@@ -39,7 +34,6 @@ export function HotkeyField() {
     };
   }, [capturing, update]);
 
-  // Stop capturing if the page unmounts mid-capture.
   useEffect(
     () => () => {
       if (capturing) void invoke("cancel_hotkey_capture");
@@ -52,50 +46,35 @@ export function HotkeyField() {
     setCapturing(true);
     await invoke("start_hotkey_capture");
   };
-
   const cancel = async () => {
     setCapturing(false);
     await invoke("cancel_hotkey_capture");
   };
-
   const isDefault = settings.hotkey.length === 2 && DEFAULT_HOTKEY.every((k) => settings.hotkey.includes(k));
 
   return (
-    <div className="hotkey-field">
-      <div className={`hotkey-display ${capturing ? "is-capturing" : ""}`} aria-live="polite">
-        {capturing ? (
-          live.length ? (
-            <Combo keys={live} live />
-          ) : (
-            <span className="hotkey-wait">{t("general.hotkey.capturing")}</span>
-          )
-        ) : (
-          <Combo keys={settings.hotkey} />
-        )}
-      </div>
+    <div className="hk" aria-live="polite">
       {capturing ? (
-        <Button size="sm" variant="ghost" onClick={cancel}>
-          {t("general.hotkey.cancel")}
+        live.length ? (
+          <Caps keys={live} live />
+        ) : (
+          <span className="hk-capture">{t("hk.capturing")}</span>
+        )
+      ) : (
+        <Caps keys={settings.hotkey} />
+      )}
+      {capturing ? (
+        <Button variant="ghost" onClick={cancel}>
+          {t("common.cancel")}
         </Button>
       ) : (
         <>
           {!isDefault && (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<RotateCcw size={13} />}
-              onClick={() =>
-                update((s) => {
-                  s.hotkey = [...DEFAULT_HOTKEY];
-                })
-              }
-            >
-              {t("general.hotkey.reset")}
+            <Button variant="ghost" icon={<RotateCcw className="ic" />} onClick={() => update((s) => void (s.hotkey = [...DEFAULT_HOTKEY]))}>
+              {t("hk.reset")}
             </Button>
           )}
-          <Button size="sm" onClick={start}>
-            {t("general.hotkey.change")}
-          </Button>
+          <Button onClick={start}>{t("hk.record")}</Button>
         </>
       )}
     </div>
@@ -108,7 +87,17 @@ export function HotkeyField() {
 
 type TestState = { kind: "idle" } | { kind: "testing" } | { kind: "ok"; ms: number } | { kind: "error"; msg: string };
 
-export function ApiKeyField({ provider, autoTest = false, onVerified }: { provider: TranscriptionProvider; autoTest?: boolean; onVerified?: (ms: number) => void }) {
+export function ApiKeyField({
+  provider,
+  autoTest = false,
+  onVerified,
+  showTest = true,
+}: {
+  provider: TranscriptionProvider;
+  autoTest?: boolean;
+  onVerified?: (ms: number) => void;
+  showTest?: boolean;
+}) {
   const t = useT();
   const { secrets, setSecrets } = useStore();
   const info = providerInfo(provider);
@@ -138,7 +127,10 @@ export function ApiKeyField({ provider, autoTest = false, onVerified }: { provid
 
   const save = async () => {
     const key = value.trim();
-    if (!key) return;
+    if (!key) {
+      setTest({ kind: "error", msg: t("key.empty") });
+      return;
+    }
     setSaving(true);
     try {
       setSecrets(await invoke("set_api_key", { provider, key }));
@@ -161,87 +153,92 @@ export function ApiKeyField({ provider, autoTest = false, onVerified }: { provid
   };
 
   return (
-    <div className="apikey">
+    <div className="onb-form">
       {editing || !stored ? (
         <form
-          className="inline-form"
+          className="key-edit"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <TextInput
+          <label className="sr-only" htmlFor={`key-${provider}`}>
+            {t("tx.key")}
+          </label>
+          <input
             ref={inputRef}
+            id={`key-${provider}`}
+            className="field mono"
             type="password"
-            mono
-            icon={<KeyRound size={14} />}
-            placeholder={info.keyPrefix ? `${info.keyPrefix}…` : t("tx.apiKey.placeholder")}
+            placeholder={info.keyPrefix ? `${info.keyPrefix}…` : t("key.placeholder")}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            aria-label={t("tx.apiKey")}
             autoComplete="off"
+            spellCheck={false}
           />
-          <Button type="submit" variant="primary" loading={saving} disabled={!value.trim()}>
-            {t("tx.apiKey.save")}
+          <Button type="submit" variant="lit" loading={saving}>
+            {autoTest ? t("key.saveTest") : t("key.save")}
           </Button>
           {stored && (
             <Button variant="ghost" onClick={() => setEditing(false)}>
-              {t("history.cancel")}
+              {t("common.cancel")}
             </Button>
           )}
         </form>
       ) : (
-        <div className="apikey-stored">
-          <span className="apikey-hint">
-            <Check size={14} className="ok-ico" />
-            <span>{t("tx.apiKey.stored")}</span>
-            <code>{stored}</code>
-          </span>
-          <div className="apikey-actions">
-            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-              {t("tx.apiKey.replace")}
-            </Button>
-            <Button size="sm" variant="danger-ghost" onClick={remove}>
-              {t("tx.apiKey.remove")}
-            </Button>
-          </div>
+        <div className="key-saved">
+          <span className="key-mask mono">{stored}</span>
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            {t("key.replace")}
+          </Button>
+          <Button variant="danger" onClick={remove}>
+            {t("key.remove")}
+          </Button>
         </div>
       )}
 
-      <div className="apikey-foot">
-        {stored && (
+      {showTest && stored && !editing && (
+        <div className="set-row">
           <Button
-            size="sm"
-            variant="secondary"
-            icon={test.kind === "testing" ? <Spinner size={13} /> : <Wifi size={14} />}
+            icon={<Wifi className="ic" />}
+            loading={test.kind === "testing"}
             onClick={runTest}
-            disabled={test.kind === "testing"}
           >
             {test.kind === "testing" ? t("tx.testing") : t("tx.test")}
           </Button>
-        )}
-        {test.kind === "ok" && (
-          <span className="inline-status is-ok" role="status">
-            <Check size={14} /> {t("tx.test.ok", { ms: test.ms })}
-          </span>
-        )}
-        {test.kind === "error" && (
-          <span className="inline-status is-bad" role="alert">
-            <XCircle size={14} /> {test.msg}
-          </span>
-        )}
-        {info.consoleUrl && (
-          <button className="link-btn apikey-get" onClick={() => void openExternal(info.consoleUrl!)}>
-            {t("tx.apiKey.get")} <ExternalLink size={12} />
-          </button>
-        )}
-      </div>
+          <TestMsg test={test} />
+        </div>
+      )}
+      {(!showTest || editing || !stored) && test.kind !== "idle" && <TestMsg test={test} />}
+      {info.consoleUrl && (
+        <button className="linkbtn" type="button" onClick={() => void openExternal(info.consoleUrl!)}>
+          {t("key.get", { p: info.name })} <ExternalLink className="ic" />
+        </button>
+      )}
     </div>
   );
 }
 
+function TestMsg({ test }: { test: TestState }) {
+  const t = useT();
+  if (test.kind === "ok")
+    return (
+      <span className="msg msg-row is-ok" role="status">
+        <Check className="ic" /> {t("tx.test.ok", { ms: test.ms })}
+      </span>
+    );
+  if (test.kind === "error")
+    return (
+      <span className="msg msg-row is-bad" role="alert">
+        <TriangleAlert className="ic" /> {test.msg}
+      </span>
+    );
+  return null;
+}
+
 // ---------------------------------------------------------------------------
-// Microphone picker + live meter
+// Microphone picker + live tube meter
 // ---------------------------------------------------------------------------
 
 export function useInputDevices(): InputDevice[] | null {
@@ -254,73 +251,79 @@ export function useInputDevices(): InputDevice[] | null {
   return devices;
 }
 
-export function MicPicker({ autoStart = false, onHeard }: { autoStart?: boolean; onHeard?: () => void }) {
+export function MicSelect({ id }: { id?: string }) {
   const t = useT();
   const { settings, update } = useStore();
   const devices = useInputDevices();
-  const [testing, setTesting] = useState(false);
-  const raw = useLevelEvent("mic-level", testing);
-  const level = useSmoothedLevel(raw, 0.6, 0.1);
-  const heard = useRef(false);
   const device = settings.audio.device;
+  const missing = device && devices && !devices.some((d) => d.name === device);
+  const def = devices?.find((d) => d.isDefault);
+  return (
+    <Select id={id} value={device ?? ""} aria-label={t("audio.device")} onChange={(e) => update((s) => void (s.audio.device = e.target.value || null))}>
+      <option value="">
+        {t("audio.device.default")}
+        {def ? ` · ${def.name}` : ""}
+      </option>
+      {missing && <option value={device!}>{device}</option>}
+      {devices?.map((d) => (
+        <option key={d.name} value={d.name}>
+          {d.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
 
+/** Runs the backend mic test while `on`, restarting when the device changes. */
+export function useMicTest(on: boolean) {
+  const { settings } = useStore();
+  const device = settings.audio.device;
   useEffect(() => {
-    if (testing && raw > 0.12 && !heard.current) {
-      heard.current = true;
-      onHeard?.();
-    }
-  }, [raw, testing, onHeard]);
-
-  // (Re)start the meter when the device changes while testing.
-  useEffect(() => {
-    if (!testing) return;
+    if (!on) return;
     void invoke("start_mic_test", { device });
     return () => {
       void invoke("stop_mic_test");
     };
-  }, [testing, device]);
+  }, [on, device]);
+  return useLevelRef("mic-level", on);
+}
 
+export function MicMeter({ on, className = "meter-tube", gain = 0.42, onHeard }: { on: boolean; className?: string; gain?: number; onHeard?: () => void }) {
+  const level = useMicTest(on);
+  const ref = useRef<SVGSVGElement>(null);
+  useLiveTube(ref, level, on, gain);
   useEffect(() => {
-    if (autoStart) setTesting(true);
-  }, [autoStart]);
+    if (!on || !onHeard) return;
+    const id = window.setInterval(() => {
+      if ((level.current ?? 0) > 0.12) {
+        onHeard();
+        window.clearInterval(id);
+      }
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [on, onHeard, level]);
+  return <TubeSvg ref={ref} className={className} />;
+}
 
-  const selectValue = device ?? "";
-  const missing = device && devices && !devices.some((d) => d.name === device);
-
+export function MicPicker() {
+  const t = useT();
+  const [testing, setTesting] = useState(false);
   return (
-    <div className="mic-picker">
-      <div className="inline-form">
-        <Select
-          value={selectValue}
-          aria-label={t("audio.device")}
-          onChange={(e) =>
-            update((s) => {
-              s.audio.device = e.target.value || null;
-            })
-          }
-        >
-          <option value="">
-            {t("audio.device.default")}
-            {devices?.find((d) => d.isDefault) ? ` · ${devices.find((d) => d.isDefault)!.name}` : ""}
-          </option>
-          {missing && <option value={device!}>{device}</option>}
-          {devices?.map((d) => (
-            <option key={d.name} value={d.name}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
+    <>
+      <div className="set-row">
+        <MicSelect />
         <Button
-          variant={testing ? "secondary" : "secondary"}
-          icon={testing ? <Square size={12} fill="currentColor" /> : <Mic size={15} />}
+          variant={testing ? "lit" : "default"}
+          icon={testing ? <Square className="ic" /> : <Mic className="ic" />}
           onClick={() => setTesting(!testing)}
         >
-          {testing ? t("audio.meter.stop") : t("audio.meter.start")}
+          {testing ? t("audio.test.stop") : t("audio.test.start")}
         </Button>
       </div>
-      <div className={`mic-meter ${testing ? "is-live" : ""}`}>
-        <LevelMeter level={level} bars={32} />
+      <div className="meter" aria-hidden="true">
+        <MicMeter on={testing} />
       </div>
-    </div>
+      <p className="set-desc">{testing ? t("audio.test.live") : t("audio.test.hint")}</p>
+    </>
   );
 }
