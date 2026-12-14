@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/flowz-logo.svg" alt="Flowz" width="520">
+  <img src="docs/images/banner.svg" alt="Flowz" width="640">
 </p>
 
 <p align="center">
@@ -36,9 +36,34 @@ an LLM, and inserts it at the cursor. The interface is in Portuguese (Brazil) an
 - **Paste or type.** For apps that block paste, Flowz can type the text as keystrokes instead.
 
 <p align="center">
-  <img src="docs/images/history.png" alt="History" width="420">
-  <img src="docs/images/settings-light.png" alt="Settings" width="420">
+  <img src="docs/images/overlay.png" alt="The recording overlay: a neon tube that vibrates with your voice" width="420">
 </p>
+
+<p align="center">
+  <img src="docs/images/history.png" alt="History" width="420">
+  <img src="docs/images/settings.png" alt="Settings" width="420">
+</p>
+<p align="center">
+  <img src="docs/images/dictionary.png" alt="Dictionary" width="420">
+  <img src="docs/images/onboarding.png" alt="Onboarding" width="420">
+</p>
+
+## Design
+
+The interface uses an identity called **Neon Crepúsculo** ("dusk neon"): a violet dusk palette
+instead of a black dark mode, with Syne for numerals, Schibsted Grotesk for text and Martian Mono
+for data. All three fonts ship inside the app, so it works offline.
+
+One element carries the whole product: **o fio**, "the thread", a single glowing neon tube.
+- **Logo:** the tube at rest.
+- **Home:** it draws your words per day over the last 14 days.
+- **Settings:** it is the microphone meter.
+- **Overlay:** it lights up with a flicker when recording starts and vibrates with your actual
+  input level while you speak.
+
+The direction was chosen from two fully prototyped options (*Neon Crepúsculo* and
+*Taquigrafia*, a stenographer's-pad concept). The brief, both prototypes, the review notes and
+the screenshots are in [`studio/flowz/`](studio/flowz/).
 
 ## Install
 
@@ -94,7 +119,7 @@ pnpm app:build          # NSIS + MSI installers in src-tauri/target/release/bund
 
 The UI also runs in a plain browser with an in-memory mock backend, which is handy for design
 work: `pnpm dev`, then open `http://localhost:1420/?page=home` (also `?onboarding`,
-`?theme=light`, `?lang=en`, `overlay.html?demo`).
+`?lang=en`, `?empty`, `overlay.html?demo`).
 
 Checks (the same ones CI runs):
 
@@ -113,6 +138,7 @@ Useful environment variables:
 
 ```
 src/                      React UI (main window + overlay), i18n, typed IPC (src/lib/types.ts)
+studio/flowz/             design brief, prototypes and review notes for the current UI
 src-tauri/src/
   engine.rs               dictation state machine: hotkey → mic → STT → cleanup → insert → history
   hotkey.rs               low-level keyboard hook (any combo, tap = hands-free, Esc, stuck-key guard)
